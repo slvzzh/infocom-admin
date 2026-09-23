@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Lab Service</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; }
+    button { padding: 12px 20px; margin: 6px; font-size: 16px; cursor: pointer; }
+    #log { background: #111; color: #0f0; padding: 12px; font-family: monospace;
+           white-space: pre-wrap; height: 200px; overflow: auto; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Lab Service</h1>
+  <p>Три кнопки, чтобы провоцировать разные ситуации:</p>
+  <button onclick="hit('/error')">Создать ошибку (5xx)</button>
+  <button onclick="hit('/delay')">Создать задержку (1–3s)</button>
+  <button onclick="hit('/load')">Нагрузка (burst RPS)</button>
+  <div id="log"></div>
+
+  <script>
+    const logEl = document.getElementById('log');
+    async function hit(path) {
+      const t0 = performance.now();
+      logEl.textContent = `→ GET ${path}\n` + logEl.textContent;
+      try {
+        const r = await fetch(path);
+        const body = await r.text();
+        const dt = ((performance.now() - t0) / 1000).toFixed(3);
+        logEl.textContent = `← ${r.status} ${path} (${dt}s)\n${body}\n` + logEl.textContent;
+      } catch (e) {
+        logEl.textContent = `✗ ${path}: ${e}\n` + logEl.textContent;
+      }
+    }
+  </script>
+</body>
+</html>
