@@ -19,10 +19,52 @@ DeepSeek сгенерировал сервис на go с 3 кнопками. В
 
 ### 4. Настройка OTEL
 
-Настраиваем отправку спанов по gRPC на jaeger:4317 (это не будет работать пока что, так как jaeger еще не поднят): 
+Настраиваем отправку спанов по gRPC на jaeger:4317 каждые 5 сек. (это не будет работать пока что, так как jaeger еще не поднят): 
 ![](pictures/OTel.png)
 
 ## Часть 2 - Метрики (Prometheus + Grafana)
 
 
 
+Далее подключаем Prometheus для сбора метрик и графану. Для этого создаем файл prometheus.yml в папке /prometheus:
+![](pictures/prom%20yml.png)
+
+Добваляем путь к метрикам в metrics-path и устанавливаем интервал scrape'а метрик и evaluation-interval в 5 сек.
+
+В docker-compose.yml добавляем настройки контейнеров prometheus и graphana:
+
+![](pictures/docker-compose%20prometheus.png)
+
+В настройках прометеуса мы биндим файл его настроек /etc/prometheus/prometheus.yml к файлу настроек в директории на хосте, а также база данных метрик будет храниться на хосте в prom-data volume (биндим к ней директорию /prometheus)
+
+В Настройках графаны мы устанавливаем пароль и логин.
+
+Далее запускаем compose:
+
+![](pictures/compose%20with%20prometheus%20&%20graphana.png)
+
+Проверим что все работает. Выводим запущенные конейнеры через compose ps:
+
+![](pictures/ps%20containers.png)
+
+Зайдем на порт 9090 чтобы проверить prometheus:
+
+![](pictures/check%20prometheus.png)
+
+Как видно, работает и метрики выдает
+
+Далее зайдем на графану и подключим prometheus как datasource:
+
+![](pictures/graphana%20source.png)
+
+Строим график нагрузки:
+
+![](pictures/rps.png)
+
+Строим график доли ошибок:
+
+![](pictures/errors.png)
+
+Строим перцентиль времени ответа:
+
+![](pictures/p95.png)
