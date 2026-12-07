@@ -23,6 +23,8 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 )
 
 //go:embed static/*
@@ -113,13 +115,21 @@ func htmlHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func errorHandler(w http.ResponseWriter, r *http.Request) {
+	span := trace.SpanFromContext(r.Context())
+
+	span.SetStatus(codes.Error, "simulated internal error")
+
+	span.RecordError(errors.New("simulated error"))
 	logJSON(r.Context(), "error", "simulated error triggered", nil)
 	http.Error(w, "internal server error (simulated)", http.StatusInternalServerError)
 }
 
 func delayHandler(w http.ResponseWriter, r *http.Request) {
 	d := 1 + rand.Intn(3)
-	logJSON(r.Context(), "info", "simulating delay", map[string]int{"seconds": d})
+	ctx, span := otel.Tracer("lab-service").Start(r.Context(), "slow-dependency")
+	defer span.End()
+	span.SetAttributes(attribute.Int("delay.seconds", d))
+	logJSON(ctx, "info", "simulating delay", map[string]int{"seconds": d})
 	time.Sleep(time.Duration(d) * time.Second)
 	_, _ = w.Write([]byte(fmt.Sprintf("delayed %d seconds\n", d)))
 }

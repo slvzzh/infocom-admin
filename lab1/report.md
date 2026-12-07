@@ -68,3 +68,35 @@ DeepSeek сгенерировал сервис на go с 3 кнопками. В
 Строим перцентиль времени ответа:
 
 ![](pictures/p95.png)
+
+## Часть 3 - Логи (Loki + Promtail → Grafana)
+Создадим файл /promtail/promtail-config.yaml:
+![](pictures/promtail.png)
+Записываем имя контейнера в метку контейнер, указываем url локи для пуша логов в него. Через docker.sock promtail получает информацию о контейнерах ,обновляет раз в 5 секунд.
+
+В docker-compose.yml добавляем сервисы loki и promtail, не забывая забиндить конфиг promtail-config.yaml и docker-sock:
+![](pictures/loki-promtail-compose.png)
+
+Потом подключаем локи как источник данных в графану и ищем ошибки в графане: 
+![](pictures/loki-logs-find.png)
+
+## Часть 4 — Трейсы (OpenTelemetry → Jaeger)
+Сначала настраиваем работу с трейсами в приложении: в обработчике задержки оборачиваем операцию во вложенный спан, а в обработчике ошибки помечаем спан ошибочным
+![](pictures/trace.png)
+
+Далее добавляем сервис Jaeger'a, устанавливая порты для приема трейсов и отдачи UI на 16686:
+![](pictures/jaeger.png)
+
+Проверим работу jaeger - нажимаем создать задержку и ищем ее в jaeger:
+![](pictures/checkjaeger.png)
+
+Создадим ошибку и проверим что спан с ошибкой появляется:
+![](pictures/errorjaeger.png)
+
+Далее идем в графану и там ищем какой-нибудь лог, берем из него trace_id и ищем по trace_id в jaeger:
+![](pictures/log-with-trace.png)
+И проверяем наличие в jaeger:
+![](pictures/bytrace.png)
+## Часть 5 — Трейсы (OpenTelemetry → Jaeger)
+
+

@@ -8,6 +8,8 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: "jaeger:4317"
     logging:
       driver: json-file
+    networks:
+      - lab
   prometheus:
     image: prom/prometheus:latest
     container_name: lab-prometheus
@@ -22,6 +24,8 @@ services:
       - '--storage.tsdb.retention.time=7d'
     depends_on:
       - app
+    networks:
+      - lab
   grafana:
     image: grafana/grafana:latest
     container_name: lab-grafana
@@ -35,7 +39,47 @@ services:
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus
+    networks:
+      - lab
+  loki:
+    image: grafana/loki:latest
+    container_name: lab-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki-data-volume:/loki
+    command: 
+      - -config.file=/etc/loki/local-config.yaml
+    networks:
+      - lab
+  promtail:
+    image: grafana/promtail:latest
+    container_name: lab-promtail
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./promtail/promtail-config.yaml:/etc/promtail/config.yml
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - lab
+  jaeger:
+    image: jaegertracing/all-in-one
+    container_name: lab-jaeger
+    ports:
+      - "16686:16686" 
+      - "4317:4317" 
+      - "4318:4318"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true 
+    networks:
+      - lab
+networks:
+  lab:
+
+
 
 volumes:
   prom-data:
   grafana-data:
+  loki-data-volume:
