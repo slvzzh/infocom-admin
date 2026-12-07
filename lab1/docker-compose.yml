@@ -17,6 +17,7 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
       - prom-data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -72,6 +73,17 @@ services:
       - "4318:4318"
     environment:
       - COLLECTOR_OTLP_ENABLED=true 
+    networks:
+      - lab
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: lab-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
     networks:
       - lab
 networks:

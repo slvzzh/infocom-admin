@@ -1,0 +1,35 @@
+groups:
+  - name: lab-service-alerts
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_errors_total[2m]))
+          /
+          sum(rate(http_requests_total[2m])) > 0.2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая доля ошибок 5xx на lab-service"
+          description: "Доля ошибок 5xx превышает 20% (текущее значение: {{ $value }})."
+
+      - alert: RPSHigh
+        expr: sum(rate(http_requests_total[1m])) > 20
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Всплеск запросов к lab-service"
+          description: "Текущий RPS: {{ $value }} запросов/сек."
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[2m]))
+          ) > 2
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Высокая p95 задержка на lab-service"
+          description: "p95 задержки превышает 2 секунды (текущее значение: {{ $value }})."
