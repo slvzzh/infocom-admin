@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Picker Service</title>
+    <meta http-equiv="refresh" content="2">
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        .msg { margin: 10px 0; padding: 10px; border: 1px solid #4CAF50; background: #e8f5e9; }
+    </style>
+</head>
+<body>
+    <h1>Picker Service</h1>
+    <h3>Instance: <span style="color:blue">{{.InstanceName}}</span></h3>
+    <p>Processed messages: <strong>{{len .Messages}}</strong></p>
+    <div>
+        {{range .Messages}}
+        <div class="msg">
+            <strong>Order:</strong> {{.OrderID}} | 
+            <strong>Partition:</strong> {{.Partition}} | 
+            <strong>Offset:</strong> {{.Offset}}
+        </div>
+        {{end}}
+    </div>
+</body>
+</html>

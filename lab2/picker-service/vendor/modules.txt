@@ -1,0 +1,4 @@
+# github.com/confluentinc/confluent-kafka-go/v2 v2.16.1
+## explicit; go 1.26.10
+github.com/confluentinc/confluent-kafka-go/v2/kafka
+github.com/confluentinc/confluent-kafka-go/v2/kafka/librdkafka_vendor

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Service - Create Order</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+        .order { margin: 10px 0; padding: 10px; border: 1px solid #ccc; background: #f9f9f9; }
+    </style>
+</head>
+<body>
+    <h1>User Service</h1>
+    <button onclick="createOrder()">Create order</button>
+    <div id="orders"></div>
+
+    <script>
+        async function createOrder() {
+            const res = await fetch('/create-order', { method: 'POST' });
+            const data = await res.json();
+            const div = document.createElement('div');
+            div.className = 'order';
+            div.innerHTML = `<strong>Order ID:</strong> ${data.order_id} | <strong>Partition:</strong> ${data.partition} | <strong>Offset:</strong> ${data.offset} | <strong>Items:</strong> ${data.items.join(', ')}`;
+            document.getElementById('orders').prepend(div);
+        }
+    </script>
+</body>
+</html>
