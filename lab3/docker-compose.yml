@@ -62,7 +62,65 @@ services:
         condition: service_healthy
       postgres-standby:
         condition: service_healthy
+  postgres-exporter-primary:
+    image: quay.io/prometheuscommunity/postgres-exporter
+    container_name: pg-exporter-primary
+    environment:
+      DATA_SOURCE_URI: "postgres-primary:5432/labdb?sslmode=disable"
+      DATA_SOURCE_USER: "postgres"
+      DATA_SOURCE_PASS: "primarypass"
+    ports:
+      - "9187:9187"
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+
+  postgres-exporter-standby:
+    image: quay.io/prometheuscommunity/postgres-exporter
+    container_name: pg-exporter-standby
+    environment:
+      DATA_SOURCE_URI: "postgres-standby:5432/labdb?sslmode=disable"
+      DATA_SOURCE_USER: "postgres"
+      DATA_SOURCE_PASS: "primarypass"
+    ports:
+      - "9188:9187"
+    depends_on:
+      postgres-standby:
+        condition: service_started
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: lab-prometheus-3
+    ports:
+      - "9093:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data-2:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+    depends_on:
+      postgres-standby:
+        condition: service_healthy
+      postgres-primary:
+        condition: service_healthy
+  grafana:
+    image: grafana/grafana:latest
+    container_name: lab-grafana-3
+    ports:
+      - "3002:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data-2:/var/lib/grafana
+    depends_on:
+      - prometheus
 
 volumes:
   pg-primary-data:
   pg-standby-data:
+  grafana-data-2:
+  prom-data-2:

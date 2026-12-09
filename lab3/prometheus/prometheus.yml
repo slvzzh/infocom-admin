@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+scrape_configs:
+  - job_name: 'postgres-exporter-primary'
+    static_configs:
+      - targets: ['postgres-exporter-primary:9187']
+    metrics_path: /metrics
+  - job_name: 'postgres-exporter-standby'
+    static_configs:
+      - targets: ['postgres-exporter-standby:9187']
+    metrics_path: /metrics

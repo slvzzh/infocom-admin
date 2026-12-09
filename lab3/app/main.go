@@ -66,9 +66,9 @@ func main() {
 		w.Write([]byte("OK"))
 	})
 
-	// Налить нагрузку (100 записей в PRIMARY)
+	// Налить нагрузку (100000 записей в PRIMARY)
 	http.HandleFunc("/api/load", func(w http.ResponseWriter, r *http.Request) {
-		for i := 0; i < 100; i++ {
+		for i := 0; i < 100000; i++ {
 			val := fmt.Sprintf("Нагрузка #%d в %s", i, time.Now().Format("15:04:05.000"))
 			primaryPool.Exec(r.Context(), "INSERT INTO records (val) VALUES ($1)", val)
 		}
@@ -76,8 +76,15 @@ func main() {
 	})
 
 	// Прочитать записи (REPLICA)
+	// Прочитать записи (REPLICA)
 	http.HandleFunc("/api/read", func(w http.ResponseWriter, r *http.Request) {
-		rows, err := replicaPool.Query(r.Context(), "SELECT id, created_at, val FROM records ORDER BY id DESC LIMIT 50")
+		var inRecovery bool
+		if err := replicaPool.QueryRow(r.Context(), "SELECT pg_is_in_recovery()").Scan(&inRecovery); err != nil {
+			http.Error(w, "replica check error: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		rows, err := replicaPool.Query(r.Context(), "SELECT id, created_at, val FROM records ORDER BY id DESC")
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -89,7 +96,7 @@ func main() {
 			CreatedAt time.Time `json:"created_at"`
 			Val       string    `json:"val"`
 		}
-		var records []Record
+		records := make([]Record, 0)
 		for rows.Next() {
 			var rec Record
 			if err := rows.Scan(&rec.ID, &rec.CreatedAt, &rec.Val); err == nil {
@@ -97,8 +104,20 @@ func main() {
 			}
 		}
 
+		resp := struct {
+			Source     string   `json:"source"`
+			InRecovery bool     `json:"in_recovery"`
+			Count      int      `json:"count"`
+			Records    []Record `json:"records"`
+		}{
+			Source:     "replica",
+			InRecovery: inRecovery,
+			Count:      len(records),
+			Records:    records,
+		}
+
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		json.NewEncoder(w).Encode(records)
+		json.NewEncoder(w).Encode(resp)
 	})
 
 	log.Println("App listening on :8082")

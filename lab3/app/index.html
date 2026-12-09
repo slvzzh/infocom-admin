@@ -6,19 +6,28 @@
     <style>
         body { font-family: sans-serif; padding: 20px; }
         button { padding: 10px 20px; margin-right: 10px; cursor: pointer; }
-        table { border-collapse: collapse; margin-top: 20px; width: 100%; }
+        #status {
+            margin-top: 15px;
+            padding: 10px 12px;
+            background: #f4f4f4;
+            border-left: 4px solid #0288d1;
+            font-family: monospace;
+        }
+        table { border-collapse: collapse; margin-top: 15px; width: 100%; }
         th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
         th { background: #f4f4f4; }
     </style>
 </head>
 <body>
     <h1>PostgreSQL Replication Lab</h1>
-    
+
     <div>
         <button onclick="writeRecord()">Создать запись</button>
         <button onclick="loadRecords()">Налить нагрузку (100 шт)</button>
         <button onclick="readRecords()" style="background: #e0f7fa;">Прочитать (с реплики)</button>
     </div>
+
+    <div id="status">Ожидание запроса...</div>
 
     <table id="data">
         <thead>
@@ -29,35 +38,55 @@
 
     <script>
         async function writeRecord() {
-            await fetch('/api/write', { method: 'POST' });
-            readRecords();
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = 'Запись отправлена на PRIMARY...';
+
+            const res = await fetch('/api/write', { method: 'POST' });
+            if (!res.ok) {
+                statusEl.textContent = 'Ошибка записи на PRIMARY: ' + await res.text();
+                return;
+            }
+            statusEl.textContent = '1 запись создана на PRIMARY. Нажмите «Прочитать записи», чтобы проверить реплику.';
         }
 
         async function loadRecords() {
-            await fetch('/api/load', { method: 'POST' });
-            readRecords();
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = 'Отправка 100 записей на PRIMARY...';
+
+            const res = await fetch('/api/load', { method: 'POST' });
+            if (!res.ok) {
+                statusEl.textContent = 'Ошибка нагрузки на PRIMARY: ' + await res.text();
+                return;
+            }
+            statusEl.textContent = '100 записей отправлено на PRIMARY. Нажмите «Прочитать записи», чтобы увидеть их на реплике.';
         }
 
         async function readRecords() {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = 'Запрос к REPLICA (pg_is_in_recovery + SELECT)...';
+
             const res = await fetch('/api/read');
             if (!res.ok) {
-                alert('Ошибка чтения с реплики: ' + await res.text());
+                statusEl.textContent = 'Ошибка чтения с REPLICA: ' + await res.text();
                 return;
             }
-            const data = await res.json();
+
+            const payload = await res.json();
+            const data = payload.records || [];
             const tbody = document.querySelector('#data tbody');
             tbody.innerHTML = '';
-            
-            if (data) {
-                data.forEach(row => {
-                    const tr = document.createElement('tr');
-                    tr.innerHTML = `<td>${row.id}</td><td>${new Date(row.created_at).toLocaleTimeString()}</td><td>${row.val}</td>`;
-                    tbody.appendChild(tr);
-                });
-            }
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${row.id}</td><td>${new Date(row.created_at).toLocaleTimeString()}</td><td>${row.val}</td>`;
+                tbody.appendChild(tr);
+            });
+
+            const now = new Date().toLocaleTimeString();
+            statusEl.textContent =
+                `Источник: ${payload.source.toUpperCase()} | in_recovery: ${payload.in_recovery} | Записей: ${data.length} | Обновлено: ${now}`;
         }
 
-        // Вызываем чтение при загрузке страницы
         readRecords();
     </script>
 </body>
