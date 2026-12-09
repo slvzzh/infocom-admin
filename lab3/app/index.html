@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>DB Replication Lab</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        button { padding: 10px 20px; margin-right: 10px; cursor: pointer; }
+        table { border-collapse: collapse; margin-top: 20px; width: 100%; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+        th { background: #f4f4f4; }
+    </style>
+</head>
+<body>
+    <h1>PostgreSQL Replication Lab</h1>
+    
+    <div>
+        <button onclick="writeRecord()">Создать запись</button>
+        <button onclick="loadRecords()">Налить нагрузку (100 шт)</button>
+        <button onclick="readRecords()" style="background: #e0f7fa;">Прочитать (с реплики)</button>
+    </div>
+
+    <table id="data">
+        <thead>
+            <tr><th>ID</th><th>Время (на сервере БД)</th><th>Значение</th></tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        async function writeRecord() {
+            await fetch('/api/write', { method: 'POST' });
+            readRecords();
+        }
+
+        async function loadRecords() {
+            await fetch('/api/load', { method: 'POST' });
+            readRecords();
+        }
+
+        async function readRecords() {
+            const res = await fetch('/api/read');
+            if (!res.ok) {
+                alert('Ошибка чтения с реплики: ' + await res.text());
+                return;
+            }
+            const data = await res.json();
+            const tbody = document.querySelector('#data tbody');
+            tbody.innerHTML = '';
+            
+            if (data) {
+                data.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${row.id}</td><td>${new Date(row.created_at).toLocaleTimeString()}</td><td>${row.val}</td>`;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        // Вызываем чтение при загрузке страницы
+        readRecords();
+    </script>
+</body>
+</html>
