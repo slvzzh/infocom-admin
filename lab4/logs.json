@@ -1,40 +1,40 @@
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:00:00Z", "level": "INFO", "service": "auth-service", "message": "User login successful", "trace_id": "trace-111"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:01:00Z", "level": "INFO", "service": "auth-service", "message": "Token refreshed", "trace_id": "trace-111"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:02:00Z", "level": "ERROR", "service": "payment-service", "message": "Connection to payment gateway failed", "trace_id": "trace-222"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:03:00Z", "level": "WARN", "service": "payment-service", "message": "Retrying payment gateway in 5 seconds", "trace_id": "trace-222"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:04:00Z", "level": "INFO", "service": "order-service", "message": "New order created", "trace_id": "trace-333"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:05:00Z", "level": "ERROR", "service": "order-service", "message": "Failed to save order to database", "trace_id": "trace-333"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:06:00Z", "level": "INFO", "service": "user-service", "message": "Profile updated", "trace_id": "trace-444"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:07:00Z", "level": "INFO", "service": "inventory-service", "message": "Stock level synced", "trace_id": "trace-555"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:08:00Z", "level": "ERROR", "service": "inventory-service", "message": "Item out of stock", "trace_id": "trace-555"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:09:00Z", "level": "INFO", "service": "notification-service", "message": "Email sent to user", "trace_id": "trace-666"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:10:00Z", "level": "WARN", "service": "auth-service", "message": "Multiple failed login attempts", "trace_id": "trace-777"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:11:00Z", "level": "INFO", "service": "payment-service", "message": "Payment processed successfully", "trace_id": "trace-888"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:12:00Z", "level": "ERROR", "service": "payment-service", "message": "Timeout during bank authorization", "trace_id": "trace-888"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:13:00Z", "level": "INFO", "service": "user-service", "message": "Password changed", "trace_id": "trace-999"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:14:00Z", "level": "INFO", "service": "order-service", "message": "Order status updated to SHIPPED", "trace_id": "trace-123"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:15:00Z", "level": "ERROR", "service": "notification-service", "message": "Failed to send SMS", "trace_id": "trace-123"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:16:00Z", "level": "INFO", "service": "auth-service", "message": "User logout", "trace_id": "trace-321"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:17:00Z", "level": "WARN", "service": "inventory-service", "message": "Low stock warning for item XYZ", "trace_id": "trace-654"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:18:00Z", "level": "INFO", "service": "order-service", "message": "Cart cleared", "trace_id": "trace-987"}
-{"index": {"_index": "app-logs"}}
+{"index": {}}
 {"timestamp": "2024-05-20T10:19:00Z", "level": "INFO", "service": "user-service", "message": "Avatar uploaded", "trace_id": "trace-987"}
