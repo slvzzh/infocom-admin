@@ -1,0 +1,90 @@
+version: '3.8'
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: lab-keycloak
+    command: start-dev --https-certificate-file=/opt/keycloak/certs/cert.pem --https-certificate-key-file=/opt/keycloak/certs/key.pem
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: https://192.168.0.103:8083
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8083:8443"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./cert.pem:/opt/keycloak/certs/cert.pem:ro
+      - ./key.pem:/opt/keycloak/certs/key.pem:ro
+
+  gitlab:
+    image: gitlab/gitlab-ce:17.7.3-ce.0
+    container_name: lab-gitlab
+    hostname: gitlab
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://192.168.0.103:8084'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2222
+        # Настройка OmniAuth для Keycloak
+        gitlab_rails['omniauth_enabled'] = true
+        gitlab_rails['omniauth_allow_single_sign_on'] = ['openid_connect']
+        gitlab_rails['omniauth_block_auto_created_users'] = false
+        gitlab_rails['omniauth_providers'] = [
+          {
+            name: "openid_connect",
+            label: "Keycloak",
+            args: {
+              name: "openid_connect",
+              scope: ["openid", "profile", "email"],
+              response_type: "code",
+              issuer: "https://192.168.0.103:8083/realms/gitlab-realm",
+              discovery: true,
+              uid_field: "preferred_username",
+              client_options: {
+                identifier: "gitlab-client",
+                secret: "iw2rFolBzCh0eSu480mqTg4iFZXe4AZH",
+                redirect_uri: "http://192.168.0.103:8084/users/auth/openid_connect/callback"
+              }
+            }
+          }
+        ]
+    ports:
+      - "8084:8084"
+      - "2222:22"
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+      - ./cert.pem:/etc/gitlab/trusted-certs/keycloak.crt
+    shm_size: '256m'
+    depends_on:
+      - keycloak
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: lab-grafana-5
+    environment:
+      GF_SERVER_ROOT_URL: http://192.168.0.103:3004
+      GF_AUTH_GENERIC_OAUTH_ENABLED: "true"
+      GF_AUTH_GENERIC_OAUTH_NAME: "Keycloak"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_ID: "grafana-client"
+      GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: "m0JMHXeSomYjnB2M74CjDf2Gdhq78xFQ"
+      GF_AUTH_GENERIC_OAUTH_SCOPES: "openid profile email"
+      GF_AUTH_GENERIC_OAUTH_AUTH_URL: "https://192.168.0.103:8083/realms/gitlab-realm/protocol/openid-connect/auth"
+      GF_AUTH_GENERIC_OAUTH_TOKEN_URL: "https://192.168.0.103:8083/realms/gitlab-realm/protocol/openid-connect/token"
+      GF_AUTH_GENERIC_OAUTH_API_URL: "https://192.168.0.103:8083/realms/gitlab-realm/protocol/openid-connect/userinfo"
+      GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP: "true"
+      GF_AUTH_GENERIC_OAUTH_TLS_SKIP_VERIFY_INSECURE: "true"
+    ports:
+      - "3004:3000"
+    volumes:
+      - grafana-data-3:/var/lib/grafana
+    depends_on:
+      - keycloak
+
+volumes:
+  keycloak-data:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:
+  grafana-data-3:
