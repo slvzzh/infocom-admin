@@ -35,6 +35,47 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: lab-prometheus-4
+    ports:
+      - "9094:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom-data-3:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+  grafana:
+    image: grafana/grafana:latest
+    container_name: lab-grafana-4
+    ports:
+      - "3003:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data-3:/var/lib/grafana
+    depends_on:
+      - prometheus
+  elasticsearch-exporter:
+    image: quay.io/prometheuscommunity/elasticsearch-exporter:latest
+    container_name: lab-es-exporter
+    command:
+      - '--es.uri=http://elastic:password@lab-es:9200'
+      - '--es.all'
+    ports:
+      - "9114:9114"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
 
 volumes:
   es-data:
+  prom-data-3:
+  grafana-data-3:
