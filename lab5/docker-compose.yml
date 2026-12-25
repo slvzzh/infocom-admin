@@ -23,8 +23,12 @@ services:
     hostname: gitlab
     environment:
       GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://192.168.0.103:8084'
+        external_url 'https://192.168.0.103'
+        registry_external_url 'https://192.168.0.103:5050'
+        letsencrypt['enable'] = false
         gitlab_rails['gitlab_shell_ssh_port'] = 2222
+        registry_nginx['ssl_certificate'] = "/etc/gitlab/ssl/registry.crt"
+        registry_nginx['ssl_certificate_key'] = "/etc/gitlab/ssl/registry.key"
         # Настройка OmniAuth для Keycloak
         gitlab_rails['omniauth_enabled'] = true
         gitlab_rails['omniauth_allow_single_sign_on'] = ['openid_connect']
@@ -38,24 +42,28 @@ services:
               scope: ["openid", "profile", "email"],
               response_type: "code",
               issuer: "https://192.168.0.103:8083/realms/gitlab-realm",
+              client_auth_method: "query", 
               discovery: true,
               uid_field: "preferred_username",
               client_options: {
                 identifier: "gitlab-client",
                 secret: "iw2rFolBzCh0eSu480mqTg4iFZXe4AZH",
-                redirect_uri: "http://192.168.0.103:8084/users/auth/openid_connect/callback"
+                redirect_uri: "https://192.168.0.103/users/auth/openid_connect/callback"
               }
             }
           }
         ]
     ports:
-      - "8084:8084"
+      - "8084:443"
       - "2222:22"
+      - "5050:5050"
     volumes:
       - gitlab-config:/etc/gitlab
       - gitlab-logs:/var/log/gitlab
       - gitlab-data:/var/opt/gitlab
       - ./cert.pem:/etc/gitlab/trusted-certs/keycloak.crt
+      - ./nginx/certs/nginx.crt:/etc/gitlab/ssl/registry.crt:ro
+      - ./nginx/certs/nginx.key:/etc/gitlab/ssl/registry.key:ro
     shm_size: '256m'
     depends_on:
       - keycloak
@@ -81,6 +89,68 @@ services:
       - grafana-data-3:/var/lib/grafana
     depends_on:
       - keycloak
+  
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: lab-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/proxy_params_gitlab.conf:/etc/nginx/proxy_params_gitlab.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      - gitlab
+  gitlab-runner-static:
+    image: gitlab/gitlab-runner:latest
+    container_name: lab-runner-static
+    restart: always
+    volumes:
+      - ./runner-static/config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./nginx/certs/nginx.crt:/etc/gitlab-runner/certs/192.168.0.103.crt:ro
+    depends_on:
+      - gitlab
+  gitlab-runner-dynamic:
+    image: gitlab/gitlab-runner:alpine
+    container_name: lab-runner-dynamic
+    restart: always
+    networks:
+      - default
+      - kind
+    volumes:
+      - ./runner-dynamic/config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./nginx/certs/nginx.crt:/etc/gitlab-runner/certs/192.168.0.103.crt:ro
+      - /home/anon/.kube/config-for-runner:/root/.kube/config:ro
+    depends_on:
+      - gitlab
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.5.1
+    container_name: lab-nginx-exporter
+    command:
+      - --nginx.scrape-uri=http://lab-nginx:8090/stub_status
+    ports:
+      - "9113:9113"
+    depends_on:
+      - nginx
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: lab-prometheus-9
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9099:9090"
+    depends_on:
+      - nginx-exporter
+networks:
+  kind:
+    external: true
 
 volumes:
   keycloak-data:
@@ -88,3 +158,4 @@ volumes:
   gitlab-logs:
   gitlab-data:
   grafana-data-3:
+  prometheus-data:

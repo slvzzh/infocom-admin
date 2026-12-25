@@ -1,0 +1,26 @@
+concurrent = 4
+check_interval = 3
+shutdown_timeout = 0
+
+[[runners]]
+  name = "dynamic-k8s-runner"
+  url = "https://192.168.0.103"
+  id = 2
+  token = "glrt-t3_wzgH3sbkTT8sqHExEChR"
+  request_concurrency = 2
+  tls-ca-file = "/etc/gitlab-runner/certs/192.168.0.103.crt"
+  executor = "kubernetes"
+
+  [runners.kubernetes]
+    config_file = "/root/.kube/config"
+    namespace = "default"
+    image = "docker:27"
+    privileged = true
+    poll_timeout = 600
+    cpu_request = "200m"
+    memory_request = "256Mi"
+    cpu_limit = "1"
+    memory_limit = "1Gi"
+
+  [runners.kubernetes.dns_config]
+    nameservers = ["8.8.8.8"]

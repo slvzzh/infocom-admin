@@ -1,0 +1,1 @@
+2026/12/25 18:27:43 [emerg] 1#1: "limit_req_zone" directive is not allowed here in /etc/nginx/nginx.conf:2
